@@ -93,7 +93,7 @@ dd { margin: 0; font: 500 14px/1.4 var(--font-label); font-variant-numeric: tabu
       <button type="button" data-move="right">Turn right<span class="k">D / →</span></button>
       <button type="button" data-act="rest">Rest<span class="k">R</span></button>
       <button type="button" data-move="back">Back<span class="k">S / ↓</span></button>
-      <span></span>
+      <button type="button" data-act="jump" data-legs>Jump<span class="k">X</span></button>
     </div>
     <div class="row">
       <button type="button" class="small" data-act="look_left">Look left<span class="k">J</span></button>
@@ -128,7 +128,7 @@ const KEYS = {
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   KeyQ: "curve_left", KeyE: "curve_right",
 };
-const ACTS = { Space: "stand", KeyR: "rest", KeyJ: "look_left", KeyK: "look_center", KeyL: "look_right" };
+const ACTS = { Space: "stand", KeyR: "rest", KeyX: "jump", KeyJ: "look_left", KeyK: "look_center", KeyL: "look_right" };
 const REPEAT_MS = 300; // the dead-man on the laptop needs a repeat well inside its hold time
 let held = null, heldKey = null, timer = null, rot = null;
 const rtts = [];
@@ -218,7 +218,7 @@ new EventSource("/api/stream").onmessage = (ev) => {
 
   const m = f.move || {};
   $("gait").textContent = m.words || "-";
-  document.querySelectorAll("[data-move]").forEach((b) => (b.disabled = !m.legs_allowed));
+  document.querySelectorAll("[data-move], [data-legs]").forEach((b) => (b.disabled = !m.legs_allowed));
   $("lock").textContent = m.legs_allowed ? "" : "legs locked";
   $("hint").textContent = m.legs_allowed
     ? `Hold a button or key to move. Let go and the robot stands within ${m.hold_s} s.`

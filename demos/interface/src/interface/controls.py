@@ -25,6 +25,9 @@ MOVES: dict[str, tuple[str, str]] = {
 MOVING = frozenset(skill for skill, _ in MOVES.values())
 STAND = "up"
 REST = "rest"
+# one-shot trick: runs once per press (never repeated by the dead-man), then the robot stands.
+# Tried on a real Bittle X (B10_250717) over BLE on 2026-12-05: echo about 0.9 s after sending.
+JUMP = "jmp"
 
 # head pan targets in degrees; + = look left (protocol.DEFAULT_PAN_SIGN, unverified on hardware).
 # The camera sits in the mouth, so this aims the Eye.
@@ -33,6 +36,7 @@ LOOKS: dict[str, int] = {"look_left": 45, "look_center": 0, "look_right": -45}
 _WORDS = {skill: words for skill, words in MOVES.values()} | {
     STAND: "standing",
     REST: "resting",
+    JUMP: "jumping",
 }
 
 LEGS_LOCKED = "legs locked: start with --i-have-space (Flydeck asks you to confirm space)"
@@ -58,6 +62,7 @@ class Controls:
         self._move_t = 0.0
         self._posture: str | None = None
         self._look: int | None = None
+        self._trick: str | None = None
 
     def command(self, cmd: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         """Handle one POST from the page; the reply goes back to the page as is."""
@@ -79,6 +84,12 @@ class Controls:
                 self._move = None
                 self._posture = action
                 return {"ok": True}
+            if action == "jump":
+                if not self.legs_allowed:
+                    return {"ok": False, "error": LEGS_LOCKED}
+                self._move = None
+                self._trick = JUMP
+                return {"ok": True}
             if action in LOOKS:
                 self._look = LOOKS[action]
                 return {"ok": True}
@@ -97,6 +108,12 @@ class Controls:
         with self._lock:
             posture, self._posture = self._posture, None
             return posture
+
+    def take_trick(self) -> str | None:
+        """The trick skill (jump) once after the page asked for it, else None."""
+        with self._lock:
+            trick, self._trick = self._trick, None
+            return trick
 
     def take_look(self) -> int | None:
         """A head pan target once after the page asked for it, else None."""

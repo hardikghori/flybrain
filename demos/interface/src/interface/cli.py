@@ -209,6 +209,16 @@ def main(argv: list[str] | None = None) -> int:
                 bot.poll_imu(IMU_HZ)
                 view["phase"] = "standing"
 
+            trick = controls.take_trick()
+            if trick is not None:  # once per press, then stand; the dead-man never repeats it
+                if gait[0] == REST:
+                    bot.poll_imu(IMU_HZ)
+                view["phase"] = words_for(trick)
+                publish(now)
+                timed(trick, lambda t=trick: bot.skill(t, timeout=SKILL_TIMEOUT_S))
+                timed(STAND, lambda: bot.skill(STAND, timeout=SKILL_TIMEOUT_S))
+                view["phase"] = "standing"
+
             want = controls.gait(now)
             if want is not None and want != gait[0]:
                 if gait[0] == REST:

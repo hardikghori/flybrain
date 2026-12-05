@@ -27,6 +27,7 @@ Hold a button or key and the robot walks. Let go and it stands.
 | Curve left, curve right | Q, E | `wkL`, `wkR` |
 | Stand | Space | `up` |
 | Rest | R | `rest` |
+| Jump | X | `jmp` once per press, then `up` (never repeated; locked without `--i-have-space`) |
 | Look left, ahead, right | J, K, L | head pan +45, 0, -45 deg (the camera turns with it) |
 
 **Dead-man.** While a button or key is held, the page repeats the move every 0.3 s. When no

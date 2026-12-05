@@ -40,6 +40,17 @@ def test_release_and_postures():
     assert c.take_look() == -45 and c.take_look() is None
 
 
+def test_jump_is_one_shot_stops_a_walk_and_needs_space():
+    c = Controls(legs_allowed=True)
+    c.command({"action": "move", "dir": "forward"}, now=0.0)
+    assert c.command({"action": "jump"}, now=0.1)["ok"]
+    assert c.gait(0.2) is None  # a jump ends the walk
+    assert c.take_trick() == "jmp" and c.take_trick() is None  # one shot, never repeated
+    locked = Controls(legs_allowed=False)
+    assert locked.command({"action": "jump"}) == {"ok": False, "error": LEGS_LOCKED}
+    assert locked.take_trick() is None
+
+
 def test_legs_locked_without_space_but_head_works():
     c = Controls(legs_allowed=False)
     reply = c.command({"action": "move", "dir": "forward"})
