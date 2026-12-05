@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly MVP</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.6 var(--font-body); }
+header { border-bottom: 1px solid var(--outline-variant); background: var(--paper); }
+.head { max-width: 1120px; margin: 0 auto; padding: 18px 16px 16px; display: flex; gap: 14px; align-items: flex-start; }
+.head img { width: 28px; height: 28px; flex: none; margin-top: 2px; }
+h1 { font-family: var(--font-headline); font-weight: 600; font-size: 1.6rem; line-height: 1.15; margin: 4px 0 2px; }
+main { max-width: 1120px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px;
+  grid-template-columns: minmax(300px, 420px) 1fr; align-items: start; }
+.wide { grid-column: 1 / -1; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+.muted { color: var(--ink-muted); }
+.mono { font: 500 12px/1.5 var(--font-label); }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 16px; }
+.label { font: 600 11px/1.3 var(--font-label); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 12px; }
+.frame { position: relative; aspect-ratio: 1; background: #1d1d1f; border-radius: var(--r-sm); overflow: hidden; }
+.frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#band { position: absolute; top: 0; bottom: 0; border: 2px solid var(--primary); background: rgba(10, 110, 100, .18); display: none; }
+#mid { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed rgba(255, 255, 255, .5); }
+#eye-msg { position: absolute; inset: 0; display: grid; place-items: center; color: #eee; padding: 20px; text-align: center; font-weight: 600; }
+.eyes { display: grid; grid-template-columns: max-content 1fr 3.2em; gap: 6px 10px; align-items: center; margin-top: 12px; }
+.bar { position: relative; height: 10px; background: var(--surface-low); border-radius: 5px; overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--primary); width: 0; }
+.bar b { position: absolute; top: -2px; bottom: -2px; left: 50%; border-left: 2px solid var(--ink); }
+.brain { display: grid; grid-template-columns: 9.5em 1fr 4.5em; gap: 10px; align-items: center; padding: 4px 6px; border-radius: var(--r-sm); }
+.brain.driver { outline: 2px solid var(--primary); }
+.brain.hot { background: rgba(230, 150, 20, .22); }
+.brain .bar i { background: var(--ink-muted); }
+.brain.g-connectome .bar i { background: var(--primary); }
+.brain.g-baseline .bar i { background: var(--amber); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select { font: 600 11px/1 var(--font-label); letter-spacing: .1em; text-transform: uppercase; min-height: 36px; padding: 0 16px;
+  border-radius: var(--r-full); border: 1px solid var(--outline-variant); background: var(--surface-low); color: var(--ink); cursor: pointer; }
+button.on { background: linear-gradient(45deg, var(--primary-strong), var(--primary)); color: var(--on-primary); border-color: var(--primary); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+table { border-collapse: collapse; width: 100%; font: 500 13px/1.4 var(--font-label); font-variant-numeric: tabular-nums; }
+th { text-align: left; font: 600 10px/1.3 var(--font-label); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); padding: 6px 8px; }
+td { padding: 6px 8px; border-top: 1px solid var(--outline-variant); }
+.warn:not(:empty) { margin-top: 12px; padding: 8px 12px; border-left: 4px solid var(--amber); background: var(--surface-low); font-weight: 600; }
+.note { font-size: 13px; color: var(--ink-muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<header><div class="head">
+  <img src="/assets/neuraffica.svg" alt="" aria-hidden="true">
+  <div>
+    <div class="ls-eyebrow">Flydeck demo</div>
+    <h1>Fly MVP: looming escape on camera</h1>
+    <div class="muted" id="phase">waiting for the robot...</div>
+    <div class="mono muted" id="robot"></div>
+  </div>
+</div></header>
+<main>
+  <section class="card">
+    <div class="label">Eye</div>
+    <div class="frame"><img id="img" alt="camera"><div id="band"></div><div id="mid"></div><div id="eye-msg">starting the camera...</div></div>
+    <div class="eyes">
+      <span class="mono">Left half</span><div class="bar"><i id="pl"></i></div><span class="mono" id="plv">0.00</span>
+      <span class="mono">Right half</span><div class="bar"><i id="pr"></i></div><span class="mono" id="prv">0.00</span>
+    </div>
+    <div class="note mono" id="eye-stats"></div>
+  </section>
+
+  <section class="card">
+    <div class="label">Brains: same frames, same tick</div>
+    <div id="brains"></div>
+    <div class="note">Bar: drive over threshold; the black line is the threshold. Orange: escaped in the last second. Outlined: the brain that drives the robot.</div>
+  </section>
+
+  <section class="card wide">
+    <div class="label">Trials</div>
+    <div class="row">
+      <button data-kind="rush">Rush</button>
+      <button data-kind="stop_short">Stop short</button>
+      <button data-kind="move_away">Move away</button>
+      <span class="mono" id="trial"></span>
+    </div>
+    <div class="note" id="trial-help"></div>
+    <table><thead><tr><th>Brain</th><th>Rush caught</th><th>Warning (median)</th><th>False alarm: stop short</th><th>False alarm: move away</th><th>Side right</th></tr></thead>
+    <tbody id="board"></tbody></table>
+    <div class="note mono" id="results"></div>
+  </section>
+
+  <section class="card wide">
+    <div class="label">Robot</div>
+    <div class="row">
+      <button id="m-watch">Watch</button>
+      <button id="m-escape">Escape</button>
+      <select id="driver" aria-label="driving brain"></select>
+      <button id="stand">Stand</button>
+      <button id="rest">Rest</button>
+    </div>
+    <div class="warn" id="warn"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (body) => fetch("/api/command", { method: "POST", body: JSON.stringify(body) })
+  .then((r) => r.json()).then((j) => { $("warn").textContent = j.ok ? "" : j.error; }).catch(() => {});
+let built = false;
+
+function buildBrains(brains) {
+  $("brains").innerHTML = brains.map((b, i) =>
+    `<div class="brain g-${b.group}" id="b${i}"><span class="mono">${b.name}</span>` +
+    `<div class="bar"><i></i><b></b></div><span class="mono"></span></div>`).join("");
+  $("driver").innerHTML = brains.map((b) => `<option value="${b.name}">drives: ${b.name}</option>`).join("");
+  built = true;
+}
+
+new EventSource("/api/stream").onmessage = (e) => {
+  const f = JSON.parse(e.data);
+  $("phase").textContent = f.phase;
+  const r = f.robot || {};
+  $("robot").textContent = [r.model, r.version, r.link, r.voltage == null ? null : r.voltage.toFixed(2) + " V"].filter(Boolean).join("  ·  ");
+
+  const eye = f.eye || {};
+  if (eye.jpeg) { $("img").src = "data:image/jpeg;base64," + eye.jpeg; $("img").style.transform = `rotate(${eye.rotate || 0}deg)`; }
+  $("eye-msg").textContent = eye.state === "on" ? "" : (eye.error || (eye.state === "starting" ? "starting the camera..." : eye.state));
+  $("eye-stats").textContent = `source ${eye.source || "-"}  ·  ${eye.fps == null ? "-" : eye.fps + " fps"}  ·  newest frame ${eye.age_ms == null ? "-" : eye.age_ms + " ms"} old`;
+  const lk = f.look || {};
+  const band = $("band");
+  if (lk.seen) { band.style.display = "block"; band.style.left = (Math.max(0, lk.x0) * 100) + "%"; band.style.width = ((Math.min(1, lk.x1) - Math.max(0, lk.x0)) * 100) + "%"; }
+  else band.style.display = "none";
+  $("pl").style.width = (lk.left || 0) * 100 + "%"; $("plv").textContent = (lk.left || 0).toFixed(2);
+  $("pr").style.width = (lk.right || 0) * 100 + "%"; $("prv").textContent = (lk.right || 0).toFixed(2);
+
+  if (!built && f.brains) buildBrains(f.brains);
+  (f.brains || []).forEach((b, i) => {
+    const row = $("b" + i); if (!row) return;
+    const lvl = b.level == null ? 0 : Math.min(2, b.level);
+    row.querySelector("i").style.width = (lvl / 2 * 100) + "%";
+    row.querySelector("span:last-child").textContent = b.fires + (b.fires === 1 ? " escape" : " escapes");
+    row.classList.toggle("hot", b.ago != null && b.ago < 1.0);
+    row.classList.toggle("driver", b.name === f.driver);
+  });
+  if (document.activeElement !== $("driver")) $("driver").value = f.driver;
+
+  document.querySelectorAll("[data-kind]").forEach((btn) => { btn.disabled = f.auto; });
+  $("trial-help").textContent = f.auto
+    ? "Simulator: the drawn card runs rush, stop short and move away trials by itself, and each is scored as it ends."
+    : "Press a trial button, then move the card within the countdown. Rush: bring it all the way to the face. Stop short: stop a hand's width away. Move away: start close, pull it back.";
+  $("trial").textContent = f.trial ? `${f.trial.kind}: ${f.trial.left_s} s left${f.trial.counting ? "" : " (settling)"}  ·  ${f.done} done` : `${f.done} trials done`;
+  $("board").innerHTML = (f.board || []).map((r) =>
+    `<tr><td>${r.label}</td><td>${r.caught}</td><td>${r.warning}</td><td>${r.fa_stop}</td><td>${r.fa_away}</td><td>${r.side}</td></tr>`).join("");
+  $("results").textContent = f.results ? "saved to " + f.results : "";
+
+  $("m-watch").classList.toggle("on", f.mode === "watch");
+  $("m-escape").classList.toggle("on", f.mode === "escape");
+  $("m-escape").disabled = !f.legs_allowed;
+  $("m-escape").title = f.legs_allowed ? "" : "start with --i-have-space";
+};
+
+document.querySelectorAll("[data-kind]").forEach((btn) => { btn.onclick = () => post({ action: "trial", kind: btn.dataset.kind }); });
+$("m-watch").onclick = () => post({ action: "mode", mode: "watch" });
+$("m-escape").onclick = () => post({ action: "mode", mode: "escape" });
+$("driver").onchange = () => post({ action: "driver", name: $("driver").value });
+$("stand").onclick = () => post({ action: "stand" });
+$("rest").onclick = () => post({ action: "rest" });
+</script>
+</body>
+</html>
